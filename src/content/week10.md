@@ -21,7 +21,7 @@ During this session, I made some changes on the LED section of the board and did
 - I did some math regarding how to arrange the LEDs on the board with the goal of determining the minimum diffuser distance.
     - Found that circular pattern will probably work best, but will need to iron exact circular diameter with some help from Brendan.
 
-## Nov. 17, 2020 - Asa Littlejohn
+## Nov. 17, 2026 - Asa Littlejohn
 
 During this session, I worked on prototyping the capctive touch sensor.
 
@@ -29,7 +29,7 @@ During this session, I worked on prototyping the capctive touch sensor.
 - I connected them via wires to the capacitive touch sensor and wrote some code to test the device.
 - I found the device would be able to detect the touch, but it requires some tuning and would benefit from an additional source of feedback (probably motor load).
 
-## Nov. 19, 2020 - Asa Littlejohn and Shabd Gupta
+## Nov. 19, 2026 - Asa Littlejohn and Shabd Gupta
 
  During this session, We briefly checked the effects of LEDs light on the camera.
 
@@ -37,10 +37,18 @@ During this session, I worked on prototyping the capctive touch sensor.
  - Looking at the camera feed on a computer we saw there was only a minor increase in brightness in the feed.
  - We concluded for now that this shouldn't be an issue but a more conclusive test with the board will be needed.
 
- ## Nov. 19, 2020 - Asa Littlejohn and Anna Levonyan
+ ## Nov. 19, 2026 - Asa Littlejohn and Anna Levonyan
 
  During this session, We began the layout of our lighting PCB.
 
  - We first workedout rough dimensions for the board and rough componenet placement.
  - We also had a discussion about LED placement strategies and came to an agreement about a 2 circle alternating pattern.
  - Began the placement in Altium but decided to split up the placement based on what schematics we have done.   
+
+## Nov. 21, 2026 - Asa Littlejohn
+
+During this session, I continued layout of the lighting PCB.
+
+- I place all LEDs radially around the board as was dicussed by Anna and I.
+- I also placed the required sourounding circuitry for the LEDs as well.
+- Next steps will be to began routing, may should also touch base with Anna about doing 4 layers instead of 2.
