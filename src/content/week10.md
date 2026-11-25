@@ -20,6 +20,14 @@ During this session, I made some changes on the LED section of the board and did
 - I added the requiref components to acompany this change to the schematic.
 - I did some math regarding how to arrange the LEDs on the board with the goal of determining the minimum diffuser distance.
     - Found that circular pattern will probably work best, but will need to iron exact circular diameter with some help from Brendan.
+ 
+## Nov. 16, 2026 - Shabd Gupta
+
+I setup serial communication between the jetson and the STM32.
+
+- I implemented serial pipeline on STM using C++ and platformIO.
+- Implemented a python script to communicate on the jetson.
+- Setup serialization and deserialization using protobuf on both ends.
 
 ## Nov. 17, 2020 - Asa Littlejohn
 
@@ -36,6 +44,12 @@ During this session, I worked on prototyping the capctive touch sensor.
  - We took the camera we plan to use in the lamp shade housing and placed a couple of LEDs under it.
  - Looking at the camera feed on a computer we saw there was only a minor increase in brightness in the feed.
  - We concluded for now that this shouldn't be an issue but a more conclusive test with the board will be needed.
+
+## Nov. 19, 2020 - Shabd Gupta
+
+ During this session, I worked on fabricating some parts
+ - Setup the laser cutting dwg file.
+ - Lasert cut all the parts that need to be made
 
  ## Nov. 19, 2020 - Asa Littlejohn and Anna Levonyan
 
