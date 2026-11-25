@@ -29,7 +29,15 @@ I setup serial communication between the jetson and the STM32.
 - Implemented a python script to communicate on the jetson.
 - Setup serialization and deserialization using protobuf on both ends.
 
-## Nov. 17, 2020 - Asa Littlejohn
+## Nov. 18, 2026 - Anna Levonyan 
+
+During this session, following the changes to the power architecture for the LED board, I selected a new buck converter, and finished the schematic portion of the board. 
+
+- Selected the L6982C33DR for maximal efficiency, minimal cost, and because the input voltage met our system's requirements
+- Used the reference design and datasheet to calculate appropriate values for the capacitors and inductors, and added them to the schematic 
+    - For the inductor, we'll start with a value of 22uH and select a package size that has multiple values so we can swap it out later for a different size if needed.
+
+## Nov. 17, 2026 - Asa Littlejohn
 
 During this session, I worked on prototyping the capctive touch sensor.
 
@@ -37,7 +45,7 @@ During this session, I worked on prototyping the capctive touch sensor.
 - I connected them via wires to the capacitive touch sensor and wrote some code to test the device.
 - I found the device would be able to detect the touch, but it requires some tuning and would benefit from an additional source of feedback (probably motor load).
 
-## Nov. 19, 2020 - Asa Littlejohn and Shabd Gupta
+## Nov. 19, 2026 - Asa Littlejohn and Shabd Gupta
 
  During this session, We briefly checked the effects of LEDs light on the camera.
 
@@ -45,13 +53,13 @@ During this session, I worked on prototyping the capctive touch sensor.
  - Looking at the camera feed on a computer we saw there was only a minor increase in brightness in the feed.
  - We concluded for now that this shouldn't be an issue but a more conclusive test with the board will be needed.
 
-## Nov. 19, 2020 - Shabd Gupta
+## Nov. 19, 2026 - Shabd Gupta
 
  During this session, I worked on fabricating some parts
  - Setup the laser cutting dwg file.
  - Lasert cut all the parts that need to be made
 
- ## Nov. 19, 2020 - Asa Littlejohn and Anna Levonyan
+ ## Nov. 19, 2026 - Asa Littlejohn and Anna Levonyan
 
  During this session, We began the layout of our lighting PCB.
 
