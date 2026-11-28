@@ -1,0 +1,230 @@
+\documentclass[tikz,border=10pt]{standalone}
+\usetikzlibrary{positioning,fit,arrows.meta,calc}
+
+\colorlet{cmdc}{blue!60!black}   % commands / data going out
+\colorlet{fbc}{green!45!black}   % status / feedback coming back
+\colorlet{sfc}{red!70!black}     % safety paths
+
+\tikzset{
+  blk/.style={draw, rounded corners=2pt, fill=blue!7, align=center,
+              minimum height=1.0cm, font=\small, inner sep=4pt},
+  comm/.style={blk, very thick, fill=yellow!35},   % communication interfaces
+  hw/.style={blk, fill=orange!18},                 % physical devices
+  safe/.style={blk, fill=red!10},                  % safety blocks
+  grp/.style={draw, dashed, thick, rounded corners=6pt, inner sep=0.5cm},
+  bgrp/.style={draw=green!50!black, dashed, thick, rounded corners=6pt, inner sep=12pt},
+  brd/.style={draw, dashed, thick, rounded corners=6pt, inner sep=0.7cm},
+  arr/.style={-{Stealth[length=2.5mm]}, thick},
+  cmd/.style={-{Stealth[length=2.5mm]}, thick, cmdc},
+  fb/.style={-{Stealth[length=2.5mm]}, thick, fbc},
+  sf/.style={-{Stealth[length=2.5mm]}, thick, sfc},
+  dl/.style={font=\scriptsize, fill=white, inner sep=1.5pt, align=center},
+}
+
+\begin{document}
+\begin{tikzpicture}
+
+%=====================================================================
+% JETSON
+%=====================================================================
+\node[hw, minimum width=4.6cm] (cam1) at (-6.3,0) {Base camera};
+\node[hw, minimum width=4.6cm] (cam2) at (0,0)    {Wide-angle camera};
+\node[hw, minimum width=4.6cm] (cam3) at (6.3,0)  {End-effector camera\\(auto-focus)};
+
+\node[blk, minimum width=17.8cm, text width=17cm] (pre) at (0,-2.7)
+  {\textbf{CUDA image pre-processing}\\resize / normalize / format conversion $\rightarrow$ model-ready tensors};
+
+\node[blk, minimum width=5cm, text width=4.8cm] (pose) at (-6.3,-5.5)
+  {\textbf{Posture detection}\\YOLO (TensorRT)\\upper-body deviation\\$>$ threshold $\rightarrow$ slouch};
+\node[blk, minimum width=5cm, text width=4.8cm] (face) at (0,-5.5)
+  {\textbf{Face detection}\\(TensorRT)\\user + other people, identity,\\expression, user visible?};
+\node[blk, minimum width=5cm, text width=4.8cm] (obj) at (6.3,-5.5)
+  {\textbf{Object detection /}\\\textbf{segmentation / classification}\\(TensorRT)};
+
+% ---- Behavior model ------------------------------------------------
+\node[blk, fill=green!12, minimum width=17.4cm, text width=17cm] (obs) at (0,-9.5)
+  {\textbf{Observation builder \& context / global-state tracker}\\
+   perception outputs + MotorState[] + LED \& thermistor status + previous action $\rightarrow$ observation vector $o_t$\\
+   context: user in frame? slouching? who is present? current mode (e.g.\ follow user)};
+\node[blk, fill=green!12, minimum width=9cm, text width=8.7cm] (rl) at (0,-12.7)
+  {\textbf{RL policy} $\pi(a_t \mid o_t)$\\
+   action = task-space end-effector target (pose / $\Delta$pose, speed)\\
+   + LED target (warm, RGB, cold)};
+\node[blk, fill=green!12, minimum width=5.2cm, text width=5cm] (ik) at (5,-15.9)
+  {\textbf{Inverse kinematics}\\EE pose $\rightarrow$ joint targets $q$\\joint limits, reachability,\\singularities, seeded with current $q$};
+\node[blk, fill=green!12, minimum width=5.2cm, text width=5cm] (ledmap) at (-5,-15.9)
+  {\textbf{LED command mapper}\\action $\rightarrow$ WARM, R, G, B, COLD\\clamp / scale, build CSV packet};
+
+\node[comm, minimum width=7cm, text width=6.8cm] (ledc) at (-5,-19.6)
+  {\textbf{LED board client}\\CSV packets (I$^2$C / UART)};
+\node[comm, minimum width=7cm, text width=6.8cm] (motc) at (5,-19.6)
+  {\textbf{Motor board client}\\Protobuf over serial};
+
+\node[bgrp, fit=(obs)(rl)(ik)(ledmap),
+      label={[font=\bfseries]below:Behavior model: RL policy + inverse kinematics}] {};
+\node[grp, fit=(cam1)(cam2)(cam3)(pre)(obs)(ledc)(motc),
+      label={[font=\bfseries\large]above:NVIDIA Jetson}] (jet) {};
+
+% camera -> preprocessing -> models
+\foreach \c in {cam1,cam2,cam3}
+  \draw[arr] (\c.south) -- (\c |- pre.north) node[midway,right,dl] {RGB frame};
+\draw[arr] (pose |- pre.south) -- (pose.north) node[midway,dl] {base / wide tensors};
+\draw[arr] (face |- pre.south) -- (face.north) node[midway,dl] {base / wide / EE tensors};
+\draw[arr] (obj  |- pre.south) -- (obj.north)  node[midway,dl] {EE tensors};
+
+% models -> observation
+\draw[arr] (pose.south) -- (pose |- obs.north)
+  node[pos=0.55,dl] {slouch flag,\\posture deviation};
+\draw[arr] (face.south) -- (face |- obs.north)
+  node[pos=0.55,dl] {user ID, face boxes, expression,\\user\_visible (base / EE)};
+\draw[arr] (obj.south) -- (obj |- obs.north)
+  node[pos=0.55,dl] {object class,\\mask / bbox};
+
+% inside behavior model
+\draw[arr] (obs.south -| rl.north) -- (rl.north) node[midway,right,dl] {observation $o_t$};
+\coordinate (a1) at ($(rl.south)+(3.2,0)$);
+\coordinate (a2) at ($(rl.south)+(-3.2,0)$);
+\draw[cmd] (a1) -- (a1 |- ik.north)     node[midway,right,dl] {EE target pose,\\speed cap};
+\draw[cmd] (a2) -- (a2 |- ledmap.north) node[midway,left,dl]  {LED target\\(warm, RGB, cold)};
+
+% behavior -> clients
+\draw[cmd] (ik.south) -- (ik |- motc.north)
+  node[pos=0.75,right,dl] {joint targets $q_\mathrm{target}$[ ]\\(repeated float)};
+\draw[cmd] (ledmap.south) -- (ledmap |- ledc.north)
+  node[pos=0.75,right,dl] {(WARM, R, G, B, COLD)\\0--255 per channel};
+
+% feedback: clients -> observation builder
+\coordinate (mfb) at ($(motc.north)+(3,0)$);
+\coordinate (lfb) at ($(ledc.north)+(-3,0)$);
+\draw[fb] (mfb) -- (mfb |- obs.south)
+  node[midway,sloped,below,dl] {MotorState[ ]: pos, load, speed, V, I, temp, moving};
+\draw[fb] (lfb) -- (lfb |- obs.south)
+  node[midway,sloped,above,dl] {LED status: WARM, R, G, B, COLD, thermistor values};
+
+%=====================================================================
+% LED BOARD (left)
+%=====================================================================
+\node[comm, minimum width=7.4cm, text width=7.1cm] (lcomm) at (-22,-3)
+  {\textbf{Comm.\ interface}\\I$^2$C or UART (TBD after testing)\\CSV packets, newline-terminated};
+\node[blk, minimum width=7.4cm, text width=7.1cm] (lparse) at (-22,-6.8)
+  {\textbf{Packet parser / command handler}\\IN: [CMD\_ID, WARM, R, G, B, COLD]\\
+   CMD 0 = set value, CMD 1 = get\_board\_status};
+\node[blk, minimum width=7.4cm, text width=7.1cm] (ltrans) at (-22,-10.4)
+  {\textbf{Transition engine}\\step = (new $-$ curr) / \#steps, per channel\\
+   cool $\leftrightarrow$ RGB $\leftrightarrow$ warm, per strip};
+\node[blk, minimum width=7.4cm] (ldrv) at (-22,-13.4) {\textbf{LED strip drivers}};
+\node[hw, minimum width=3.5cm, text width=3.3cm] (wh) at (-23.9,-16.2)
+  {AL1793AFE-13\\white LEDs\\(warm / cold brightness)};
+\node[hw, minimum width=3.5cm, text width=3.3cm] (rgb) at (-20.1,-16.2)
+  {TLC5973DR\\RGB LEDs\\(R, G, B per strip)};
+\node[safe, minimum width=7.4cm, text width=7.1cm] (lsafe) at (-22,-19.4)
+  {\textbf{On-board safety}\\continuous check: temp $>$ limit\\$\rightarrow$ LEDs off};
+\node[hw, minimum width=7.4cm, text width=7.1cm] (temp) at (-22,-22.4)
+  {Temp sensor (I$^2$C) + thermistors};
+
+\node[brd, fit=(lcomm)(lparse)(ltrans)(ldrv)(wh)(rgb)(lsafe)(temp),
+      label={[font=\bfseries\large, align=center]above:LED Light Board (FW)}] {};
+
+% internal arrows
+\draw[cmd] ($(lcomm.south)+(-1.6,0)$) -- ($(lparse.north)+(-1.6,0)$)
+  node[midway,left,dl] {CSV line $\rightarrow$\\6 values};
+\draw[fb]  ($(lparse.north)+(1.6,0)$) -- ($(lcomm.south)+(1.6,0)$)
+  node[midway,right,dl] {SUCCESS /\\status reply};
+\draw[cmd] (lparse.south) -- (ltrans.north)
+  node[midway,right,dl] {target (WARM, R, G, B, COLD)};
+\draw[cmd] (ltrans.south) -- (ldrv.north)
+  node[midway,right,dl] {interpolated values each step};
+\draw[cmd] (ldrv.south) -- (wh.north);
+\draw[cmd] (ldrv.south) -- (rgb.north);
+\draw[fb]  (temp.north) -- (lsafe.south)
+  node[midway,right,dl] {temperature, thermistor values};
+\draw[sf]  (lsafe.east) -- ++(0.3,0) |- (ldrv.east);
+\draw[fb]  (lsafe.west) -- ++(-0.3,0) |- (lparse.west);
+\node[rotate=90,dl] at (-26.0,-13.1) {thermistor values (for CMD 1 reply)};
+
+%=====================================================================
+% MOTOR BOARD (right)
+%=====================================================================
+\node[comm, minimum width=7.4cm, text width=7.1cm] (mcomm) at (22,-3)
+  {\textbf{Comm.\ interface}\\Serial UART, 921600 baud\\Protobuf serialize / deserialize};
+\node[blk, minimum width=7.4cm, text width=7.1cm] (marb) at (22,-6.8)
+  {\textbf{Command / mode handler}\\IN: repeated float q\_target[ ]\\Jetson target vs.\ compliant (touch) mode};
+\node[blk, minimum width=7.4cm, text width=7.1cm] (mcomp) at (22,-10.4)
+  {\textbf{Motion controller}\\gravity-compensated admittance control\\touch-gated assist, max-velocity cap};
+\node[blk, minimum width=7.4cm, text width=7.1cm] (mbus) at (22,-13.6)
+  {\textbf{Servo bus driver}\\single serial line to bussed servos};
+\node[hw, minimum width=7.4cm] (servo) at (22,-16.4) {Bussed servos};
+\node[safe, minimum width=7.4cm, text width=7.1cm] (msafe) at (22,-19.6)
+  {\textbf{Safety monitor}\\touch $\rightarrow$ stop trajectory\\torque $>$ expected $\rightarrow$ stop \& back-follow\\
+   E-stop $\rightarrow$ cut motor power\\temp / current fault $\rightarrow$ safe pose};
+\node[hw, minimum width=2.9cm, text width=2.7cm] (touch) at (19,-23.2) {Capacitive touch\\(GPIO)};
+\node[hw, minimum width=2.9cm, text width=2.7cm] (estop) at (22,-23.2) {E-stop\\(always monitored)};
+\node[hw, minimum width=2.9cm, text width=2.7cm] (stat)  at (25,-23.2) {Status light\\(failure modes)};
+
+\node[brd, fit=(mcomm)(marb)(mcomp)(mbus)(servo)(msafe)(touch)(estop)(stat),
+      label={[font=\bfseries\large, align=center]above:Motor Controller Board (FW)}] {};
+
+\draw[cmd] ($(mcomm.south)+(0,0)$) -- (marb.north)
+  node[midway,right,dl] {q\_target[ ] (repeated float)};
+\draw[cmd] (marb.south) -- (mcomp.north)
+  node[midway,right,dl] {q\_target[ ], mode};
+\draw[cmd] ($(mcomp.south)+(-1.6,0)$) -- ($(mbus.north)+(-1.6,0)$)
+  node[midway,left,dl] {q\_cmd[ ]\\(velocity-capped)};
+\draw[fb]  ($(mbus.north)+(1.6,0)$) -- ($(mcomp.south)+(1.6,0)$)
+  node[midway,right,dl] {pos, load,\\speed, I, temp};
+\draw[arr,{Stealth[length=2.5mm]}-{Stealth[length=2.5mm]}, thick] (mbus.south) -- (servo.north)
+  node[midway,right,dl] {position cmd $\downarrow$ / state $\uparrow$ (serial bus)};
+\draw[fb]  (msafe.north) -- (servo.south)
+  node[midway,right,dl] {load, current, temp (feedback)};
+\draw[fb]  (mbus.east) -- ++(0.3,0) |- (mcomm.east);
+\node[rotate=90,dl] at (26.0,-8.3) {MotorState[ ] to Jetson};
+\draw[sf]  (msafe.east) -- ++(0.3,0) |- (servo.east);
+\node[rotate=90,dl] at (26.0,-18.0) {power cut};
+\draw[sf]  ($(msafe.west)+(0,0.3)$) -- ++(-0.3,0) |- ($(mcomp.west)+(0,-0.3)$);
+\node[rotate=90,dl] at (18.0,-15.0) {stop / back-follow trajectory};
+\draw[fb]  (touch.west) -- ++(-0.5,0) |- ($(mcomp.west)+(0,0.3)$);
+\node[rotate=90,dl] at (17.05,-17.0) {touch $\rightarrow$ assist gating};
+\draw[sf] (touch.north) -- (touch |- msafe.south);
+\draw[sf] (estop.north) -- (estop |- msafe.south);
+\draw[sf] (msafe.south -| stat) -- (stat.north);
+
+%=====================================================================
+% JETSON <-> BOARDS  (no direct link between the boards)
+%=====================================================================
+% left: LED board link
+\draw[cmd] ($(ledc.west)+(0,0.3)$) -| (-11,-2.7) -- ($(lcomm.east)+(0,0.3)$);
+\draw[fb]  ($(lcomm.east)+(0,-0.3)$) -| (-15,-19.9) -- ($(ledc.west)+(0,-0.3)$);
+\node[comm, text width=3.6cm] at (-13,-4.6)
+  {\textbf{I$^2$C or UART}\\CSV, newline-terminated\\(TBD after testing)};
+\node[dl, text width=3.7cm, text=cmdc] at (-13,-8.6)
+  {\textbf{Jetson $\rightarrow$ LED board}\\(CMD\_ID, WARM, R, G, B, COLD)\\CMD 0 = set value\\CMD 1 = get\_board\_status};
+\node[dl, text width=3.7cm, text=fbc] at (-13,-13.2)
+  {\textbf{LED board $\rightarrow$ Jetson}\\only when asked:\\set $\rightarrow$ SUCCESS\\get $\rightarrow$ (1, WARM, R, G, B, COLD,\\thermistor values)};
+
+% right: motor board link
+\draw[cmd] ($(motc.east)+(0,0.3)$) -| (11,-2.7) -- ($(mcomm.west)+(0,0.3)$);
+\draw[fb]  ($(mcomm.west)+(0,-0.3)$) -| (15,-19.9) -- ($(motc.east)+(0,-0.3)$);
+\node[comm, text width=3.6cm] at (13,-4.6)
+  {\textbf{Serial UART}\\921600 baud\\Protobuf};
+\node[dl, text width=3.7cm, text=cmdc] at (13,-8.6)
+  {\textbf{Jetson $\rightarrow$ Motor board}\\repeated float:\\joint position targets};
+\node[dl, text width=3.7cm, text=fbc] at (13,-13.2)
+  {\textbf{Motor board $\rightarrow$ Jetson}\\repeated MotorState: position, load, speed, input V, current, temp, UserCurrMoving};
+
+%=====================================================================
+% LEGEND
+%=====================================================================
+\begin{scope}[shift={(-12,-26.2)}, font=\scriptsize]
+  \draw[cmd] (0,0) -- (1,0);   \node[right] at (1.1,0) {commands / data out};
+  \draw[fb]  (5,0) -- (6,0);   \node[right] at (6.1,0) {status / feedback};
+  \draw[sf]  (10,0) -- (11,0); \node[right] at (11.1,0) {safety path};
+  \node[comm, minimum height=0.4cm, minimum width=0.8cm] at (14.4,0) {};
+  \node[right] at (14.9,0) {communication interface};
+  \node[hw, minimum height=0.4cm, minimum width=0.8cm] at (19.4,0) {};
+  \node[right] at (19.9,0) {hardware / device};
+  \node[safe, minimum height=0.4cm, minimum width=0.8cm] at (23.4,0) {};
+  \node[right] at (23.9,0) {safety block};
+\end{scope}
+
+\end{tikzpicture}
+\end{document}
