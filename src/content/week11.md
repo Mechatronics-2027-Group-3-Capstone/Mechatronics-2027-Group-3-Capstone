@@ -27,9 +27,23 @@ During this session, I added bullet points/talking points to the FDP document fo
 - Added MCU selection process and buck converter component calculations
 - Added notes to briefly re-describe our problem definition, including: pain points, constraints, criteria, objectives
 
+## Nov. 26, 2026 — Shabd Gupta
+
+During this session, I added bullet points/talking points to the FDP document for the software design part.
+
+- Worked on defining software architecture
+- Worked on defining behaviour, FW setup, communication setup.
+
 ## Nov. 27, 2026 — Asa Littlejohn
 
 During this session, I continued some work on the LED board.
 
 - Added some M3 mounting holes and placed them on the board.
 - Added some testpoints and placed them on the board, will also dicuss with Anna about which ones are needed or not.
+
+## Nov. 28, 2026 — Shabd Gupta
+
+FDP and report
+
+- Worked on creating a diagram for the SW design
+![SW Diagram](images/SWarchDia.png)
