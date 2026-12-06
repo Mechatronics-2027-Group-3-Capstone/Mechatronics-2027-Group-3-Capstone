@@ -75,6 +75,19 @@ During this session, I continued some work on the LED board.
 - Added some M3 mounting holes and placed them on the board.
 - Added some testpoints and placed them on the board, will also dicuss with Anna about which ones are needed or not.
 
+## Nov. 28, 2026 - Anna Levonyan
+
+During this session, I added some reverse polarity and ESD protection to the lighting PCB.
+- For reverse polarity protection, I explored two different options: using a dedicated reverse polarity protection IC with an NMOS, or using a basic circuit with a PMOS, diode, and resistor. Option 2 was simpler and better suited to this low-power implementation, so I added the circuit shown in the image below. For the PMOS, I selected AO3401A because of the balance of low Rds and small package size. For the zener diode, I selected BZT52C10-7-F.
+
+![Reverse Polarity Protection Circuit](images/reverse_polarity_protection_circuit.png)
+
+- Then, for ESD protection, the diode will sit on the 14V rail, so ideally it needs to have a reverse standoff voltage slightly higher than that. To help determine the max clamping voltage, I created the below table:
+
+![Max Voltages](images/esd_protection_table.png)
+
+- So, ideally, we need a component with a max clamping voltage <= 21 V. Note that it is very hard to meet both of the above specifications. I ended up choosing SMBJ15CA, with a standoff voltage of 15 V, and a max clamping voltage 24.4 V, which is close enough.
+ 
 ## Nov. 28, 2026 — Shabd Gupta
 
 FDP and report
