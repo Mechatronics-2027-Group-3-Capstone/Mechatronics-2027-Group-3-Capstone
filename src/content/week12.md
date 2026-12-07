@@ -41,3 +41,11 @@ During this session, I completed the electrical design section and need identifi
 During this session, I began working on the final design report.
 
 - I added the MCU selection process, buck converter selection process, power overview, and other design decisions and tradeoffs that were made to the main document
+
+
+## Dec. 3-5, 2026 - Shabd Gupta
+
+During multiple sessions, I worked on writing the SW design part of the report.
+
+- Created figures (plots, flow diagrams, etc.) as needed.
+- Consolidated design for FW for LED and Motor board, and jetson application.
